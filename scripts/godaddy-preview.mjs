@@ -9,6 +9,7 @@ server.httpServer.prependListener('request', function(req, res) {
   });
 });
 await server.listen();
+import('./godaddy-build-memory-diagnostic.mjs').catch(() => console.error('build-diagnostic failed'));
 server.printUrls();
 fetch('http://127.0.0.1:' + port + '/').then(function(res) {
   console.log('preview-self-check', res.status);
