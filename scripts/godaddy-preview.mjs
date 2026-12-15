@@ -2,7 +2,7 @@
 import { createServer } from 'vite';
 
 const port = Number(process.env.PORT ?? 5173);
-const server = await createServer({ server: { host: '0.0.0.0', port, strictPort: true, ws: false, hmr: false, open: false } });
+const server = await createServer({ server: { host: '0.0.0.0', port, strictPort: true, ws: false, hmr: false, open: false, allowedHosts: ['ieswviwju8.preview.c39.airoapp.ai'] } });
 server.httpServer.prependListener('request', function(req, res) {
   if (req.url === '/') res.on('finish', function() {
     console.log('preview-root', req.method, req.headers.host, res.statusCode);
