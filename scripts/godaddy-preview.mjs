@@ -17,3 +17,4 @@ fetch('http://127.0.0.1:' + port + '/').then(function(res) {
   console.log('preview-self-check-error', err.message);
 });
 for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, async () => { await server.close(); process.exit(0); });
+const loopbackProbe = (await import('node:net')).createServer(); loopbackProbe.once('error', (err) => console.log('loopback-probe-error', err.code)); loopbackProbe.listen(0, '127.0.0.1', () => { console.log('loopback-probe-ok'); loopbackProbe.close(); });
