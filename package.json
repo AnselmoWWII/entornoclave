@@ -17,7 +17,9 @@
     "utf-8-validate": false
   },
   "type": "module",
+  "main": "scripts/godaddy-preview.mjs",
   "scripts": {
+    "start": "node scripts/godaddy-preview.mjs",
     "lint": "npm run lint:constraint-comments && biome lint ./src ./server ./api ./tests ./e2e ./scripts ./middleware.ts && npm run lint:safe-html && npm run lint:agent-invariants",
     "lint:fix": "biome check ./src ./server ./api ./tests ./e2e ./scripts ./middleware.ts --fix",
     "lint:boundaries": "node scripts/lint-boundaries.mjs",
