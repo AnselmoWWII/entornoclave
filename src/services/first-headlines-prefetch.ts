@@ -1,3 +1,4 @@
+import { fetchMarkedDigest } from './news-digest-request';
 import { isDesktopRuntime, toApiUrl } from '@/services/runtime';
 import { SITE_VARIANT } from '@/config/variant';
 import { safeStorageGet } from '@/utils/safe-storage';
@@ -130,8 +131,7 @@ export function primeFirstHeadlines(): void {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  // Same public, credential-less GET as publicRpcFetch.
-  fetch(firstHeadlinesUrl(SITE_VARIANT, language), { method: 'GET', credentials: 'omit', signal: controller.signal })
+  fetchMarkedDigest(firstHeadlinesUrl(SITE_VARIANT, language), controller.signal)
     .then((resp) => (resp.ok ? resp.json() : null))
     .then((payload: unknown) => {
       const rows = shellHeadlinesFromDigest(payload, FIRST_HEADLINES_CATEGORY, safeStorageGet(sortStorageKey()) === 'newest');

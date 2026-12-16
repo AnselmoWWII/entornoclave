@@ -1,3 +1,5 @@
+import { createRequestTimeoutSignal } from './timeout-signal';
+import { fetchMarkedDigest } from './news-digest-request';
 import { isDesktopRuntime, toApiUrl } from '@/services/runtime';
 import { addPublicSharedRpcMarker } from '@/shared/public-rpc-cache';
 import { SITE_VARIANT } from '@/config/variant';
@@ -39,6 +41,10 @@ export function newsDigestUrl(variant: string, language: string): string {
   return toApiUrl(`/api/news/v1/list-feed-digest?variant=${variant}&lang=${language}`);
 }
 
+export function fetchNewsDigest(url: string, signal: AbortSignal): Promise<Response> {
+  return fetchMarkedDigest(addPublicSharedRpcMarker(url), createRequestTimeoutSignal(url, { signal }, 30_000));
+}
+
 export function primeNewsDigest(): void {
   if (primed || typeof fetch !== 'function') return;
   // Desktop waits for its local sidecar before fetching; offline boots read
@@ -57,8 +63,8 @@ export function primeNewsDigest(): void {
 
   const controller = new AbortController();
   const startedAt = performance.now();
-  // Same public, credential-less GET as publicRpcFetch, without its 30 s
-  // AbortSignal.timeout: App.init can spend >30 s loading panel chunks before
+  // Skip the usual 30 s transport timeout for the prime. App.init can
+  // spend >30 s loading panel chunks before
   // tryFetchDigest adopts the response, and a timeout firing after headers
   // arrive aborts the unread body stream so resp.json() throws AbortError
   // while the loader's own deadline is still unexpired (Sentry WORLDMONITOR-1D5).
@@ -66,11 +72,7 @@ export function primeNewsDigest(): void {
   // bounds an unadopted request whose headers never arrive.
   let response: Promise<Response>;
   try {
-    response = globalThis.fetch(publicUrl, {
-      method: 'GET',
-      credentials: 'omit',
-      signal: controller.signal,
-    });
+    response = fetchMarkedDigest(publicUrl, controller.signal);
   } catch {
     return;
   }

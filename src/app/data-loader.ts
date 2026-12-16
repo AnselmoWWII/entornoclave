@@ -98,8 +98,7 @@ import { filterFeedsByLanguage } from '@/services/feed-language';
 import { getAiFlowSettings } from '@/services/ai-flow-settings';
 import { t, getCurrentLanguage } from '@/services/i18n';
 import { ensureHydrated, getHydratedData } from '@/services/bootstrap';
-import { publicRpcFetch } from '@/services/public-rpc-fetch';
-import { adoptPrimedNewsDigest, newsDigestUrl, primedNewsDigestBudgetUsedMs } from '@/services/news-digest-prefetch';
+import { adoptPrimedNewsDigest, fetchNewsDigest, newsDigestUrl, primedNewsDigestBudgetUsedMs } from '@/services/news-digest-prefetch';
 import { CANONICAL_API_BASE, resolveDashboardApiFallbackUrl } from '../../shared/checkout-api-origin';
 import { FIRST_HEADLINES_CATEGORY, primedFirstHeadlines } from '@/services/first-headlines-prefetch';
 import type { ListFeedDigestResponse } from '@/generated/client/worldmonitor/news/v1/service_client';
@@ -749,9 +748,9 @@ export class DataLoaderManager implements AppModule {
     if (cached && now - cached.at < this.crossEditionDigestTtlMs) return cached.promise;
     const promise = (async (): Promise<ListFeedDigestResponse | null> => {
       try {
-        const resp = await publicRpcFetch(
+        const resp = await fetchNewsDigest(
           toApiUrl(`/api/news/v1/list-feed-digest?variant=${encodeURIComponent(edition)}&lang=${encodeURIComponent(language)}`),
-          { signal: AbortSignal.timeout(this.digestRequestTimeoutMs) },
+          AbortSignal.timeout(this.digestRequestTimeoutMs),
         );
         if (!resp.ok) return null;
         const fallbackLang = resp.headers?.get?.('X-Digest-Fallback-Lang');
@@ -902,7 +901,7 @@ export class DataLoaderManager implements AppModule {
         ? resolveDashboardApiFallbackUrl(primaryUrl.slice(CANONICAL_API_BASE.length), isDesktopRuntime()) ?? primaryUrl
         : primaryUrl;
       deadline = AbortSignal.timeout(Math.max(0, this.digestRequestTimeoutMs - primedNewsDigestBudgetUsedMs(url)));
-      const resp = await (adoptPrimedNewsDigest(url, deadline) ?? publicRpcFetch(url, { signal: deadline }));
+      const resp = await (adoptPrimedNewsDigest(url, deadline) ?? fetchNewsDigest(url, deadline));
       phase = 'response';
       const ray = resp.headers?.get?.('CF-Ray');
       if (ray && /^[0-9a-f]{16}(?:-[a-z]{3})?$/i.test(ray)) cfRay = ray;
